@@ -29,7 +29,7 @@ export default function Trip() {
 
     try {
       const prompt = buildTripPrompt(prefs);
-      const result = await generateTrip({ prompt });
+      const result = await generateTrip({ prompt, preferences: prefs });
 
       // Debug
       setRaw(result);
