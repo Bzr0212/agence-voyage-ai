@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { TripPreferences } from "../lib/types";
+import { saveTrip } from "../lib/savedTrips";
 import "./trip.css";
 
 type TripDay = {
@@ -61,6 +62,20 @@ function styleToTags(style?: string) {
     .filter(Boolean);
 }
 
+function handleSaveTrip() {
+  if (!trip) return;
+
+  const entry = {
+    id: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+    preferences: safePrefs,
+    trip,
+    label: `${safePrefs.destination} (${safePrefs.startDate || ""})`,
+  };
+
+  saveTrip(entry);
+}
+
 function budgetBadgeLabel(budget: number) {
   if (budget < 800) return "Budget léger";
   if (budget < 1800) return "Budget moyen";
@@ -91,7 +106,6 @@ export default function Trip() {
     );
   }
 
-  // Après ce guard, prefs n'est plus null
   const safePrefs = prefs;
 
   const styleTags = styleToTags(safePrefs.style);
@@ -102,57 +116,45 @@ export default function Trip() {
     setError("");
 
     try {
-      // TODO: brancher ton vrai backend Express ici
-      // Exemple:
-      // const res = await fetch("http://localhost:3001/api/trip", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify({ preferences: safePrefs }),
-      // });
-      //
-      // if (!res.ok) throw new Error("API error");
-      // const data = (await res.json()) as TripApiResponse;
-      // setTrip(data);
+      const res = await fetch("/api/trip/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          preferences: safePrefs,
+          mode: "initial",
+        }),
+      });
 
-      // MOCK visuel temporaire pour tester l'UI (remplace quand l'API est branchée)
-      await new Promise((r) => setTimeout(r, 900));
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        throw new Error(errBody?.error || "Erreur API");
+      }
 
-      const mock: TripApiResponse = {
-        summary: `Séjour ${daysCount ?? 4} jours orienté ${
-          styleTags.slice(0, 2).join(" + ") || "découverte"
-        } avec un rythme ${safePrefs.activityLevel}/5.`,
-        budgetEstimate: safePrefs.budget,
-        days: [
-          {
-            day: 1,
-            title: "Arrivée & découverte du centre",
-            activities: [
-              "Installation et repérage du quartier",
-              "Déjeuner local",
-              "Balade de fin de journée",
-            ],
-            estimatedCost: 120,
-          },
-          {
-            day: 2,
-            title: "Journée culture & gastronomie",
-            activities: ["Visite d’un lieu emblématique", "Pause café", "Dîner typique"],
-            estimatedCost: 160,
-          },
-          {
-            day: 3,
-            title: "Nature / détente",
-            activities: ["Excursion nature", "Temps libre", "Coucher de soleil"],
-            estimatedCost: 140,
-          },
-        ],
-        tips: ["Réserver les activités populaires à l’avance", "Prévoir une marge de 10-15% sur le budget"],
-      };
+      const serverData = await res.json();
 
-      setTrip(mock);
-    } catch {
+    const adapted: TripApiResponse = {
+      summary: serverData.summary,
+      budgetEstimate: serverData?.budget?.estimatedTotal,
+      tips: serverData.tips,
+      days: Array.isArray(serverData.days)
+        ? serverData.days.map((d: any) => ({
+            day: d.day,
+            title: d.theme ?? `Jour ${d.day}`,
+            estimatedCost: d.estimatedDailyCost,
+            activities: Array.isArray(d.activities)
+              ? d.activities.map((a: any) => a.title ?? String(a))
+              : [],
+          }))
+        : [],
+      raw: serverData,
+    };
+
+setTrip(adapted);
+    } catch (e) {
       setTrip(null);
-      setError("Erreur lors de la génération du voyage (API).");
+      setError(e instanceof Error ? e.message : "Erreur lors de la génération du voyage (API).");
     } finally {
       setLoading(false);
     }
@@ -170,7 +172,6 @@ export default function Trip() {
   return (
     <div className="tripPage">
       <div className="tripShell">
-        {/* Header */}
         <header className="tripHeader">
           <div>
             <h1 className="tripTitle">Mon Voyage</h1>
@@ -198,9 +199,7 @@ export default function Trip() {
           </div>
         </header>
 
-        {/* Layout */}
         <div className="tripGrid">
-          {/* Colonne gauche */}
           <aside className="tripCard tripSidebar">
             <div className="cardTop">
               <h2>Préférences</h2>
@@ -248,7 +247,7 @@ export default function Trip() {
               <button className="tripBtnPrimary" onClick={generateTrip} disabled={loading}>
                 {loading ? "Génération..." : "Générer avec IA"}
               </button>
-
+              
               <div className="actionsRow">
                 <button className="tripBtnGhost" onClick={resetTrip} disabled={loading}>
                   Réinitialiser
@@ -257,14 +256,17 @@ export default function Trip() {
                   Modifier mes choix
                 </button>
               </div>
+              <div>
+                <button className="tripBtnGhost" onClick={handleSaveTrip} disabled={!trip || loading}>
+                  Enregistrer ce voyage
+                </button>
+              </div>
             </div>
 
             {error && <div className="tripError">{error}</div>}
 
-            <p className="tripHint">Astuce : on gardera ici aussi le bouton “Régénérer” + “Ajuster budget”.</p>
           </aside>
 
-          {/* Colonne droite */}
           <section className="tripCard tripMain">
             <div className="cardTop">
               <h2>Itinéraire</h2>

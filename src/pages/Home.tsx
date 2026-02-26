@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { TripPreferences } from "../lib/types";
+
 import "./home.css";
 
 const PRESET_STYLES = [ "Culture",  "Gastronomie",  "Nature",  "Plage",  "Musées",  "Road trip",  "Randonnée",  "Ville",  "Détente",  "Aventure", "Famille",  "Couple",  "Luxe", ];
@@ -37,7 +38,7 @@ export default function Home() {
       try {
         return JSON.parse(saved) as TripPreferences;
       } catch {
-        // ignore JSON parse error and fallback to defaults
+        
       }
     }
 
@@ -123,7 +124,7 @@ export default function Home() {
           </div>
 
           <div>
-            <h1 className="heroTitle">Agence de voyage IA</h1>
+            <h1 className="heroTitle">Agence de voyage</h1>
           </div>
         </header>
 
@@ -292,6 +293,7 @@ export default function Home() {
                     </span>
                   ))
                 ) : (
+                  
                   <div className="skeletonTags" aria-hidden>
                     <span />
                     <span />
@@ -301,7 +303,7 @@ export default function Home() {
               </div>
 
               <div className="hint">
-                Astuce : tes choix sont gardés automatiquement pendant que tu remplis.
+                Vos choix sont gardés automatiquement pendant que tu remplis.
               </div>
             </div>
           </aside>
