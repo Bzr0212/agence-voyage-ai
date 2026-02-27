@@ -1,73 +1,83 @@
-# React + TypeScript + Vite
+# Agence Voyage AI — Projet React (Vite) + API (Express)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Application web qui génère un **itinéraire de voyage personnalisé** à partir de préférences (destination, dates, budget, style…).  
+Le **Front** est en **React + Vite** et le **Back** en **Express**.  
+L’appel à l’IA se fait **côté serveur** pour **ne pas exposer la clé API**.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Fonctionnalités
 
-## React Compiler
+- Formulaire de préférences (destination, dates, budget, etc.)
+- Génération d’un itinéraire (résumé + jours + conseils)
+- Estimation de budget (selon le prompt et le format renvoyé)
+- Sauvegarde locale (localStorage) des voyages générés
+- Possibilité de régénérer / ajuster les critères (selon UI)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## Tech Stack
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- Front : React + Vite + TypeScript
+- Back : Node.js + Express + TypeScript
+- Stockage local : localStorage (côté front)
+- IA : Appel via le backend (clé non exposée)
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+---
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Prérequis
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- Node.js **v18+** recommandé
+- npm (ou pnpm/yarn)
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Vérification :
+```bash
+node -v
+npm -v
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Installation
+1) Cloner le projet
+git clone <URL_DU_REPO>
+cd agence-voyage-ai
+2) Installer les dépendances (Front + Back)
+Front
+cd client
+npm install
+Back
+cd ../server
+npm install
+Configuration des variables d’environnement (IMPORTANT)
+Backend — fichier .env dans server/
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Créer un fichier :
+server/.env
+
+Contenu (exemple) :
+
+PORT=3001
+OPENAI_API_KEY=VOTRE_CLE_API_ICI
+
+La clé API ne doit jamais être mise dans le front ni commit sur GitHub.
+
+Lancer le projet
+1) Démarrer le serveur (API)
+
+Dans un terminal :
+
+cd server
+npm run dev
+
+Le backend tourne par défaut sur :
+
+http://localhost:3001
+
+2) Démarrer le front (Vite)
+
+Dans un second terminal :
+
+cd client
+npm run dev
+
+Le front tourne généralement sur :
+
+http://localhost:5173
