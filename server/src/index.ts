@@ -1,9 +1,8 @@
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
-import tripRouter from "./routes/trip.js";
-
-dotenv.config();
+import "dotenv/config";
+import tripRouter from "./routes/trip.ts";
+import tripsRouter from "./routes/trips.ts";
 
 const app = express();
 const PORT = Number(process.env.PORT || 3001);
@@ -20,25 +19,13 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, service: "agence-voyage-api" });
 });
 
-app.use("/api/trip", tripRouter);
+app.use("/api/trip", tripsRouter);      
+app.use("/api/trips", tripsRouter);  
+app.use("/api/trip-mock", tripRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ error: "Route not found" });
 });
-
-app.use(
-  (
-    err: any,
-    _req: express.Request,
-    res: express.Response,
-    _next: express.NextFunction
-  ) => {
-    console.error("❌ API error:", err);
-    res.status(err.status || 500).json({
-      error: err.message || "Internal Server Error",
-    });
-  }
-);
 
 app.listen(PORT, () => {
   console.log(`✅ API running on http://localhost:${PORT}`);

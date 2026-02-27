@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import type { TripPreferences } from "../lib/types";
-import type { TripPlan } from "../lib/tripSchema";
-import { generateTrip } from "../lib/api";
-import { buildTripPrompt } from "../lib/prompt";
-import { mockTrip } from "../lib/mockTrip";
+import type { TripPreferences } from "./types";
+import type { TripPlan } from "./tripSchema";
+import { generateTrip } from "./api";
+import { mockTrip } from "./mockTrip";
 
 export default function Trip() {
   const [prefs, setPrefs] = useState<TripPreferences | null>(null);
@@ -30,9 +29,8 @@ export default function Trip() {
     setError(null);
 
     try {
-      const prompt = buildTripPrompt(prefs);
-
-      const result = await generateTrip({ prompt });
+  
+      const result = await generateTrip({ preferences: prefs, mode: "initial" });
 
       setTrip(result);
     } catch (err) {

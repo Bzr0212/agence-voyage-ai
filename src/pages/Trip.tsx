@@ -62,20 +62,6 @@ function styleToTags(style?: string) {
     .filter(Boolean);
 }
 
-function handleSaveTrip() {
-  if (!trip) return;
-
-  const entry = {
-    id: crypto.randomUUID(),
-    createdAt: new Date().toISOString(),
-    preferences: safePrefs,
-    trip,
-    label: `${safePrefs.destination} (${safePrefs.startDate || ""})`,
-  };
-
-  saveTrip(entry);
-}
-
 function budgetBadgeLabel(budget: number) {
   if (budget < 800) return "Budget léger";
   if (budget < 1800) return "Budget moyen";
@@ -87,7 +73,7 @@ export default function Trip() {
 
   const prefs = useMemo(() => parseStoredPreferences(), []);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string>("");
+  const [message, setMessage] = useState<string>(""); // succès / erreur
   const [trip, setTrip] = useState<TripApiResponse | null>(null);
 
   if (!prefs) {
@@ -96,7 +82,9 @@ export default function Trip() {
         <div className="tripShell">
           <div className="emptyState">
             <h1 className="tripTitle">Mon voyage</h1>
-            <p className="tripMuted">Aucune préférence trouvée. Reviens à l’accueil pour remplir le formulaire.</p>
+            <p className="tripMuted">
+              Aucune préférence trouvée. Reviens à l’accueil pour remplir le formulaire.
+            </p>
             <button className="tripBtnPrimary" onClick={() => navigate("/")}>
               Retour à l’accueil
             </button>
@@ -107,54 +95,75 @@ export default function Trip() {
   }
 
   const safePrefs = prefs;
-
   const styleTags = styleToTags(safePrefs.style);
   const daysCount = getTripDaysCount(safePrefs.startDate, safePrefs.endDate);
 
+  function flash(msg: string) {
+    setMessage(msg);
+    window.setTimeout(() => setMessage(""), 1800);
+  }
+
+  function handleSaveTrip() {
+    if (!trip) return;
+
+    const id =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : String(Date.now());
+
+    saveTrip({
+      id,
+      createdAt: new Date().toISOString(),
+      preferences: safePrefs,
+      trip,
+      label: `${safePrefs.destination} (${safePrefs.startDate || ""})`,
+    });
+
+    flash("✅ Voyage enregistré !");
+  }
+
   async function generateTrip() {
     setLoading(true);
-    setError("");
+    setMessage("");
 
     try {
       const res = await fetch("/api/trip/generate", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           preferences: safePrefs,
           mode: "initial",
         }),
       });
 
+      const serverData = await res.json().catch(() => null);
+
       if (!res.ok) {
-        const errBody = await res.json().catch(() => null);
-        throw new Error(errBody?.error || "Erreur API");
+        throw new Error(serverData?.error || "Erreur API");
       }
 
-      const serverData = await res.json();
+      // Adaptation backend -> UI
+      const adapted: TripApiResponse = {
+        summary: serverData.summary,
+        budgetEstimate: serverData?.budget?.estimatedTotal,
+        tips: serverData.tips,
+        days: Array.isArray(serverData.days)
+          ? serverData.days.map((d: any) => ({
+              day: d.day,
+              title: d.theme ?? `Jour ${d.day}`,
+              estimatedCost: d.estimatedDailyCost,
+              activities: Array.isArray(d.activities)
+                ? d.activities.map((a: any) => a.title ?? String(a))
+                : [],
+            }))
+          : [],
+        raw: serverData,
+      };
 
-    const adapted: TripApiResponse = {
-      summary: serverData.summary,
-      budgetEstimate: serverData?.budget?.estimatedTotal,
-      tips: serverData.tips,
-      days: Array.isArray(serverData.days)
-        ? serverData.days.map((d: any) => ({
-            day: d.day,
-            title: d.theme ?? `Jour ${d.day}`,
-            estimatedCost: d.estimatedDailyCost,
-            activities: Array.isArray(d.activities)
-              ? d.activities.map((a: any) => a.title ?? String(a))
-              : [],
-          }))
-        : [],
-      raw: serverData,
-    };
-
-setTrip(adapted);
+      setTrip(adapted);
     } catch (e) {
       setTrip(null);
-      setError(e instanceof Error ? e.message : "Erreur lors de la génération du voyage (API).");
+      setMessage(e instanceof Error ? e.message : "Erreur lors de la génération du voyage (API).");
     } finally {
       setLoading(false);
     }
@@ -162,11 +171,15 @@ setTrip(adapted);
 
   function resetTrip() {
     setTrip(null);
-    setError("");
+    setMessage("");
   }
 
   function editPreferences() {
     navigate("/");
+  }
+
+  function goSavedTrips() {
+    navigate("/saved");
   }
 
   return (
@@ -247,7 +260,16 @@ setTrip(adapted);
               <button className="tripBtnPrimary" onClick={generateTrip} disabled={loading}>
                 {loading ? "Génération..." : "Générer avec IA"}
               </button>
-              
+
+              <button className="tripBtnGhost" onClick={handleSaveTrip} disabled={!trip || loading}>
+                Enregistrer ce voyage
+              </button>
+
+              {/* ✅ Nouveau bouton visible */}
+              <button className="tripBtnGhost" onClick={goSavedTrips} disabled={loading}>
+                Mes voyages enregistrés
+              </button>
+
               <div className="actionsRow">
                 <button className="tripBtnGhost" onClick={resetTrip} disabled={loading}>
                   Réinitialiser
@@ -256,15 +278,9 @@ setTrip(adapted);
                   Modifier mes choix
                 </button>
               </div>
-              <div>
-                <button className="tripBtnGhost" onClick={handleSaveTrip} disabled={!trip || loading}>
-                  Enregistrer ce voyage
-                </button>
-              </div>
             </div>
 
-            {error && <div className="tripError">{error}</div>}
-
+            {message && <div className="tripError">{message}</div>}
           </aside>
 
           <section className="tripCard tripMain">
@@ -273,7 +289,7 @@ setTrip(adapted);
               <span className="softBadge">{trip ? "Généré" : "En attente"}</span>
             </div>
 
-            {!trip && !loading && !error && (
+            {!trip && !loading && !message && (
               <div className="stateBox">
                 <div className="stateIcon" aria-hidden>
                   ✨
@@ -281,8 +297,8 @@ setTrip(adapted);
                 <div>
                   <h3>Prête à générer ton voyage</h3>
                   <p>
-                    Clique sur <strong>“Générer avec IA”</strong> pour créer un itinéraire jour par jour avec
-                    activités et budget estimatif.
+                    Clique sur <strong>“Générer avec IA”</strong> pour créer un itinéraire jour par jour
+                    avec activités et budget estimatif.
                   </p>
                 </div>
               </div>

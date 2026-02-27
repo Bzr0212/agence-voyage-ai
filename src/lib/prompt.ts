@@ -72,6 +72,7 @@ CONTRAINTES :
 - Chaque activité DOIT contenir location {name, lat, lng}.
 - Donne des coûts estimatifs en EUR.
 - Donne des distances entre lieux (distanceKm) dans transports[].
+- notes doit toujours exister (string) : mets "" si rien à ajouter.
 - Respecte le niveau d’activité: ${prefs.activityLevel}/5
 - Respecte le budget: ${prefs.budget} EUR (catégorie: ${budgetCategory})
 

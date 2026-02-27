@@ -17,11 +17,9 @@ export type GenerateTripRequest = {
 };
 
 export async function generateTrip(payload: GenerateTripRequest) {
-  const res = await fetch("http://localhost:3001/api/trip/generate", {
+  const res = await fetch("http://localhost:3001/api/trips/generate", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
 

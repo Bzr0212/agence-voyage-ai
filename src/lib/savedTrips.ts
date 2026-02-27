@@ -4,7 +4,7 @@ export type SavedTrip = {
   id: string;
   createdAt: string;
   preferences: TripPreferences;
-  trip: any; // TripApiResponse si tu l'exportes
+  trip: any;
   label?: string;
 };
 
